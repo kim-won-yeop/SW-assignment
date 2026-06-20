@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>과제 마감일 관리자 (Task Countdown)</title>
+  <!-- Outfit Google Font & Font Awesome for icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <style>
+    /* Reset & CSS variables for premium theme */
+    :root {
+      --bg-primary: #090d16;
+      --bg-secondary: #111827;
+      --bg-card: rgba(17, 24, 39, 0.7);
+      --bg-card-hover: rgba(31, 41, 55, 0.85);
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+      
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-color-hover: rgba(255, 255, 255, 0.15);
+      --border-color-focus: rgba(96, 165, 250, 0.5);
+      
+      --accent: #3b82f6;
+      --accent-gradient: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+      --accent-glow: rgba(59, 130, 246, 0.3);
+      
+      --danger: #f43f5e;
+      --danger-gradient: linear-gradient(135deg, #f43f5e 0%, #fb7185 100%);
+      --danger-glow: rgba(244, 63, 94, 0.35);
+      
+      --success: #10b981;
+      --success-gradient: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+      
+      --warning: #f59e0b;
+      
+      /* Subject Preset Colors */
+      --tag-red: #f87171;
+      --tag-blue: #60a5fa;
+      --tag-green: #34d399;
+      --tag-purple: #c084fc;
+      --tag-orange: #fb923c;
+      --tag-pink: #f472b6;
+      
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.15);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.3);
+      --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.4);
+      
+      --radius-sm: 8px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      
+      --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      --transition-normal: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #030712;
+      color: var(--text-primary);
+      font-family: 'Outfit', 'Noto Sans KR', sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Core layout simulator for mobile */
+    .app-container {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, rgba(29, 78, 216, 0.15), var(--bg-primary)), var(--bg-primary);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      padding-bottom: 100px;
+    }
+
+    header {
+      padding: 24px 20px 16px 20px;
+      background: linear-gradient(180deg, rgba(17, 24, 39, 0.8) 0%, rgba(17, 24, 39, 0) 100%);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .brand h1 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand h1 i {
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Statistics section */
+    .stats-dashboard {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+      backdrop-filter: blur(12px);
+    }
+
+    .stat-item {
+      text-align: center;
+      position: relative;
+    }
+
+    .stat-item:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      top: 25%;
+      height: 50%;
+      width: 1px;
+      background-color: var(--border-color);
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .stat-value.imminent {
+      color: var(--tag-red);
+      animation: pulse-red 2s infinite;
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      font-weight: 500;
+    }
+
+    /* Tabs & Filters Controls */
+    .tabs-bar {
+      display: flex;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 16px;
+      padding: 0 8px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 12px 4px;
+      cursor: pointer;
+      position: relative;
+      transition: var(--transition-fast);
+      font-family: inherit;
+    }
+
+    .tab-btn.active {
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 20%;
+      right: 20%;
+      height: 3px;
+      background: var(--accent-gradient);
+      border-radius: 3px 3px 0 0;
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    .controls-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 20px 12px 20px;
+      gap: 12px;
+    }
+
+    .search-box {
+      flex: 1;
+      position: relative;
+    }
+
+    .search-box input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      border-radius: 99px;
+      padding: 8px 16px 8px 36px;
+      color: var(--text-primary);
+      font-size: 0.85rem;
+      outline: none;
+      transition: var(--transition-fast);
+      font-family: inherit;
+    }
+
+    .search-box input:focus {
+      border-color: var(--border-color-focus);
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 0 10px rgba(96, 165, 250, 0.15);
+    }
+
+    .search-box i {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    .sort-selector {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      border-radius: 99px;
+      padding: 8px 16px;
+      color: var(--text-primary);
+      font-size: 0.85rem;
+      outline: none;
+      cursor: pointer;
+      font-family: inherit;
+      transition: var(--transition-fast);
+    }
+
+    .sort-selector:focus {
+      border-color: var(--border-color-focus);
+    }
+
+    /* Assignment Cards Area */
+    .assignments-list {
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+      gap: 16px;
+    }
+
+    .empty-state i {
+      font-size: 3rem;
+      background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.02) 100%);
+      border-radius: 50%;
+      width: 80px;
+      height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border-color);
+    }
+
+    .empty-state p {
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+
+    /* Card styling */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+      display: flex;
+      flex-direction: column;
+      backdrop-filter: blur(16px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 5px;
+      height: 100%;
+      background-color: var(--subject-color, var(--accent));
+      transition: var(--transition-fast);
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-color-hover);
+      box-shadow: var(--shadow-md);
+      background: var(--bg-card-hover);
+    }
+
+    /* Imminent warning state D-3 */
+    .card.imminent-alert {
+      border: 1px dashed rgba(244, 63, 94, 0.45);
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.05) 0%, rgba(17, 24, 39, 0.7) 100%);
+    }
+
+    .card.imminent-alert::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-md);
+      pointer-events: none;
+      box-shadow: inset 0 0 12px rgba(244, 63, 94, 0.15);
+      animation: pulse-card-glow 2.5s infinite;
+    }
+
+    .card-main {
+      padding: 16px 16px 14px 20px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    /* Custom Checkbox */
+    .checkbox-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 3px;
+    }
+
+    .custom-checkbox {
+      width: 22px;
+      height: 22px;
+      border: 2px solid var(--text-muted);
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition-fast);
+      position: relative;
+    }
+
+    .custom-checkbox i {
+      font-size: 0.75rem;
+      color: white;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: var(--transition-fast);
+    }
+
+    .custom-checkbox.checked {
+      background: var(--success-gradient);
+      border-color: transparent;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.4);
+    }
+
+    .custom-checkbox.checked i {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Content inside card */
+    .card-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .card-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .subject-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background-color: var(--subject-bg, rgba(59, 130, 246, 0.15));
+      color: var(--subject-color, var(--accent));
+      display: inline-block;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 12px;
+      color: var(--text-muted);
+    }
+
+    .card-action-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: var(--transition-fast);
+    }
+
+    .card-action-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .card-action-btn.btn-delete:hover {
+      color: var(--danger);
+    }
+
+    .assignment-title {
+      font-size: 1rem;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--text-primary);
+      word-break: break-all;
+      margin-bottom: 8px;
+    }
+
+    .completed-title {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    /* Countdown countdown & due date */
+    .countdown-section {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .dday-badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 99px;
+      color: white;
+      background: var(--accent-gradient);
+      box-shadow: 0 2px 6px var(--accent-glow);
+    }
+
+    .dday-badge.urgent {
+      background: var(--danger-gradient);
+      box-shadow: 0 2px 8px var(--danger-glow);
+      animation: pulse-danger-btn 1.5s infinite;
+    }
+
+    .dday-badge.overdue {
+      background: #4b5563;
+      box-shadow: none;
+    }
+
+    .dday-badge.completed-badge {
+      background: var(--success-gradient);
+      box-shadow: none;
+    }
+
+    .remaining-time {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .remaining-time.urgent {
+      color: var(--tag-red);
+      font-weight: 600;
+    }
+
+    .due-date-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      width: 100%;
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Memo section */
+    .memo-section {
+      border-top: 1px solid var(--border-color);
+      background: rgba(0, 0, 0, 0.15);
+      padding: 10px 16px 12px 20px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: background var(--transition-fast);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .memo-section:hover {
+      background: rgba(0, 0, 0, 0.25);
+    }
+
+    .memo-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    .memo-content {
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 38px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      transition: max-height 0.3s ease;
+    }
+
+    .memo-section.expanded .memo-content {
+      max-height: 300px;
+      display: block;
+      overflow: visible;
+    }
+
+    .memo-section.expanded .memo-header i {
+      transform: rotate(180deg);
+    }
+
+    .memo-header i {
+      transition: transform var(--transition-fast);
+    }
+
+    /* Floating Action Button */
+    .fab {
+      position: fixed;
+      bottom: 24px;
+      right: calc(50% - 240px + 24px); /* Align relative to centered app container */
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--accent-gradient);
+      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.45);
+      border: none;
+      color: white;
+      font-size: 1.5rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    /* For screens narrower than 480px, adjust fab position */
+    @media (max-width: 480px) {
+      .fab {
+        right: 20px;
+      }
+    }
+
+    .fab:hover {
+      transform: scale(1.1) rotate(90deg);
+      box-shadow: 0 8px 24px rgba(59, 130, 246, 0.6);
+    }
+
+    .fab:active {
+      transform: scale(0.95);
+    }
+
+    /* Premium Dialog Backdrop and Container */
+    dialog {
+      background: transparent;
+      border: none;
+      outline: none;
+      max-width: 440px;
+      width: calc(100% - 40px);
+      margin: auto;
+      padding: 0;
+      z-index: 100;
+    }
+
+    dialog::backdrop {
+      background: rgba(3, 7, 18, 0.75);
+      backdrop-filter: blur(12px);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    dialog[open]::backdrop {
+      opacity: 1;
+    }
+
+    .dialog-wrapper {
+      background: rgba(17, 24, 39, 0.95);
+      border: 1px solid var(--border-color-hover);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      backdrop-filter: blur(20px);
+      transform: scale(0.9);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    dialog[open] .dialog-wrapper {
+      transform: scale(1);
+      opacity: 1;
+    }
+
+    .dialog-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .dialog-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dialog-close-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1.25rem;
+      transition: var(--transition-fast);
+    }
+
+    .dialog-close-btn:hover {
+      color: var(--text-primary);
+    }
+
+    /* Form Inputs */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+
+    .form-input {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      outline: none;
+      font-family: inherit;
+      transition: var(--transition-fast);
+    }
+
+    .form-input:focus {
+      border-color: var(--border-color-focus);
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 0 10px rgba(96, 165, 250, 0.1);
+    }
+
+    /* Subject Preset Suggestion Box */
+    .subject-suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .suggestion-tag {
+      font-size: 0.72rem;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      padding: 4px 10px;
+      border-radius: 99px;
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+
+    .suggestion-tag:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+    }
+
+    /* Color picker component */
+    .color-picker {
+      display: flex;
+      gap: 10px;
+      padding: 6px 0;
+      justify-content: space-between;
+    }
+
+    .color-opt {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid transparent;
+      transition: all 0.2s ease;
+    }
+
+    .color-opt i {
+      color: white;
+      font-size: 0.75rem;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: all 0.2s ease;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    }
+
+    .color-opt.active {
+      border-color: white;
+      transform: scale(1.15);
+      box-shadow: 0 4px 12px rgba(255, 255, 255, 0.2);
+    }
+
+    .color-opt.active i {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Dialog submit actions */
+    .dialog-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      border: none;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-cancel {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-cancel:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+    }
+
+    .btn-submit {
+      background: var(--accent-gradient);
+      color: white;
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+
+    .btn-submit:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(59, 130, 246, 0.5);
+    }
+
+    .btn-submit:active {
+      transform: translateY(0);
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translate(-50%, 40px);
+      background: rgba(17, 24, 39, 0.9);
+      border: 1px solid var(--border-color-hover);
+      border-radius: 99px;
+      padding: 10px 20px;
+      color: var(--text-primary);
+      font-size: 0.85rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: var(--shadow-lg);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 200;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+
+    .toast i {
+      color: var(--success);
+    }
+
+    /* Keyframes */
+    @keyframes pulse-red {
+      0% {
+        opacity: 1;
+      }
+      50% {
+        opacity: 0.6;
+      }
+      100% {
+        opacity: 1;
+      }
+    }
+
+    @keyframes pulse-danger-btn {
+      0% {
+        box-shadow: 0 2px 6px rgba(244, 63, 94, 0.35);
+      }
+      50% {
+        box-shadow: 0 2px 14px rgba(244, 63, 94, 0.65);
+      }
+      100% {
+        box-shadow: 0 2px 6px rgba(244, 63, 94, 0.35);
+      }
+    }
+
+    @keyframes pulse-card-glow {
+      0% {
+        box-shadow: inset 0 0 12px rgba(244, 63, 94, 0.1);
+      }
+      50% {
+        box-shadow: inset 0 0 20px rgba(244, 63, 94, 0.25);
+      }
+      100% {
+        box-shadow: inset 0 0 12px rgba(244, 63, 94, 0.1);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <header>
+      <div class="brand">
+        <h1><i class="fa-solid fa-hourglass-half"></i> 마감일 카운트다운</h1>
+        <div class="card-actions">
+          <!-- Quick clean-completed action or settings can go here -->
+        </div>
+      </div>
+      
+      <!-- Stats Dashboard -->
+      <div class="stats-dashboard">
+        <div class="stat-item">
+          <div class="stat-value" id="stat-total">0</div>
+          <div class="stat-label">남은 과제</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value imminent" id="stat-imminent">0</div>
+          <div class="stat-label">마감 임박 (D-3)</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="stat-completed">0</div>
+          <div class="stat-label">완료한 과제</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Tab Selection -->
+    <div class="tabs-bar">
+      <button class="tab-btn active" id="tab-active" onclick="switchTab('active')">진행 중</button>
+      <button class="tab-btn" id="tab-completed" onclick="switchTab('completed')">완료 내역</button>
+    </div>
+
+    <!-- Search and Sorting Controls -->
+    <div class="controls-row">
+      <div class="search-box">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="search-input" placeholder="과목 또는 제목 검색..." oninput="render()">
+      </div>
+      <select class="sort-selector" id="sort-select" onchange="render()">
+        <option value="imminent">마감 임박순</option>
+        <option value="subject">과목순</option>
+      </select>
+    </div>
+
+    <!-- Main List of Assignments -->
+    <main class="assignments-list" id="assignments-list">
+      <!-- Generated dynamically by JS -->
+    </main>
+
+    <!-- Floating Action Button for adding assignment -->
+    <button class="fab" onclick="openAddModal()" title="새 과제 등록">
+      <i class="fa-solid fa-plus"></i>
+    </button>
+  </div>
+
+  <!-- Add/Edit Modal Dialog -->
+  <dialog id="assignment-modal">
+    <div class="dialog-wrapper">
+      <div class="dialog-header">
+        <div class="dialog-title" id="modal-title">
+          <i class="fa-solid fa-circle-plus" style="color: var(--accent)"></i> 새 과제 등록
+        </div>
+        <button class="dialog-close-btn" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      
+      <form id="assignment-form" onsubmit="handleFormSubmit(event)">
+        <input type="hidden" id="edit-id">
+        
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label class="form-label" for="form-subject">과목명</label>
+          <input class="form-input" type="text" id="form-subject" placeholder="예: 컴퓨터네트워크, 마케팅원론" required>
+          <div class="subject-suggestions" id="subject-suggestions">
+            <!-- Dynamic suggestions based on entered subjects -->
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label class="form-label" for="form-title">과제 제목</label>
+          <input class="form-input" type="text" id="form-title" placeholder="예: HW2 소켓 프로그래밍, 중간 대체 레포트" required>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label class="form-label" for="form-due-date">마감 일시</label>
+          <input class="form-input" type="datetime-local" id="form-due-date" required>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label class="form-label">과목 색상 태그</label>
+          <div class="color-picker" id="color-picker">
+            <!-- Circular options generated in JS -->
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 16px;">
+          <label class="form-label" for="form-memo">메모 (선택)</label>
+          <textarea class="form-input" id="form-memo" placeholder="요구사항, 제출처, 세부 내용 등을 입력하세요." rows="3" style="resize: none;"></textarea>
+        </div>
+
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-cancel" onclick="closeModal()">취소</button>
+          <button type="submit" class="btn btn-submit" id="modal-submit-btn">등록</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Toast Notification Overlay -->
+  <div class="toast" id="toast-notify">
+    <i class="fa-solid fa-circle-check"></i>
+    <span id="toast-message">과제가 추가되었습니다.</span>
+  </div>
+
+  <script>
+    // State management
+    let assignments = [];
+    let currentTab = 'active'; // 'active' or 'completed'
+    
+    // Preset Theme Colors mapping
+    const colorPresets = [
+      { name: 'red', hex: '#f87171' },
+      { name: 'blue', hex: '#60a5fa' },
+      { name: 'green', hex: '#34d399' },
+      { name: 'purple', hex: '#c084fc' },
+      { name: 'orange', hex: '#fb923c' },
+      { name: 'pink', hex: '#f472b6' }
+    ];
+    let selectedColorHex = colorPresets[1].hex; // Default blue
+
+    // App Initialization
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      initColorPicker();
+      setupDateTimeInputDefault();
+      render();
+      
+      // Auto-update countdown values every 30 seconds
+      setInterval(() => {
+        if (currentTab === 'active') {
+          renderCountdownValuesOnly();
+        }
+      }, 30000);
+    });
+
+    // Setup color options in form
+    function initColorPicker() {
+      const picker = document.getElementById('color-picker');
+      picker.innerHTML = '';
+      colorPresets.forEach(preset => {
+        const opt = document.createElement('div');
+        opt.className = `color-opt`;
+        opt.style.backgroundColor = preset.hex;
+        opt.dataset.hex = preset.hex;
+        opt.innerHTML = '<i class="fa-solid fa-check"></i>';
+        
+        if (preset.hex === selectedColorHex) {
+          opt.classList.add('active');
+        }
+        
+        opt.addEventListener('click', () => {
+          document.querySelectorAll('.color-opt').forEach(el => el.classList.remove('active'));
+          opt.classList.add('active');
+          selectedColorHex = preset.hex;
+        });
+        
+        picker.appendChild(opt);
+      });
+    }
+
+    // Set default datetime to tomorrow 23:59
+    function setupDateTimeInputDefault() {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(23, 59, 0, 0);
+      
+      // Offset timezone to ISO string local format
+      const tzoffset = tomorrow.getTimezoneOffset() * 60000; //offset in milliseconds
+      const localISOTime = (new Date(tomorrow.getTime() - tzoffset)).toISOString().slice(0, 16);
+      document.getElementById('form-due-date').value = localISOTime;
+    }
+
+    // LocalStorage loading
+    function loadData() {
+      const localData = localStorage.getItem('assignments_data');
+      if (localData) {
+        try {
+          assignments = JSON.parse(localData);
+          // Convert date strings back if necessary, they parse fine as strings though
+        } catch (e) {
+          console.error("Error parsing localStorage data", e);
+          assignments = [];
+        }
+      } else {
+        // Mock data for first-time premium impression
+        assignments = [
+          {
+            id: 'mock-1',
+            subject: '컴퓨터네트워크',
+            title: '중간 대체 소켓 서버 프로젝트 제출',
+            dueDate: new Date(Date.now() + 1.5 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16), // ~1.5 days from now
+            color: '#60a5fa',
+            memo: 'GitHub repository 링크 e-class에 업로드\nREADME.md에 빌드 및 실행 방법 작성 필수.',
+            completed: false
+          },
+          {
+            id: 'mock-2',
+            subject: '데이터베이스',
+            title: 'SQL기반 스키마 모델링 및 쿼리 연습 HW',
+            dueDate: new Date(Date.now() + 4.2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16), // ~4.2 days from now
+            color: '#c084fc',
+            memo: 'PDF 형식으로 변환하여 제출할 것.',
+            completed: false
+          },
+          {
+            id: 'mock-3',
+            subject: '선형대수학',
+            title: '연습문제 3장 과제 제출',
+            dueDate: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16), // 1 day ago (completed mock)
+            color: '#34d399',
+            memo: '풀이과정 스캔본 업로드',
+            completed: true,
+            completedAt: new Date(Date.now() - 1.2 * 24 * 60 * 60 * 1000).toISOString()
+          }
+        ];
+        saveData();
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem('assignments_data', JSON.stringify(assignments));
+    }
+
+    // UI Toast feedback
+    function showToast(msg) {
+      const toast = document.getElementById('toast-notify');
+      const toastText = document.getElementById('toast-message');
+      toastText.innerText = msg;
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2500);
+    }
+
+    // Switch between Active and Completed views
+    function switchTab(tab) {
+      currentTab = tab;
+      document.getElementById('tab-active').classList.toggle('active', tab === 'active');
+      document.getElementById('tab-completed').classList.toggle('active', tab === 'completed');
+      
+      // Hide sorting select on completed view since completed lists are sorted by completion time usually
+      const sortSelect = document.getElementById('sort-select');
+      if (tab === 'completed') {
+        sortSelect.style.visibility = 'hidden';
+      } else {
+        sortSelect.style.visibility = 'visible';
+      }
+      
+      render();
+    }
+
+    // Dynamic suggestions based on subjects already entered
+    function updateSubjectSuggestions() {
+      const input = document.getElementById('form-subject');
+      const container = document.getElementById('subject-suggestions');
+      container.innerHTML = '';
+      
+      const uniqueSubjects = [...new Set(assignments.map(a => a.subject.trim()))].filter(s => s.length > 0);
+      
+      // Show suggestions matching input text, or top 4 if empty
+      const query = input.value.toLowerCase().trim();
+      const filtered = uniqueSubjects.filter(sub => {
+        if (!query) return true;
+        return sub.toLowerCase().includes(query);
+      }).slice(0, 4);
+      
+      filtered.forEach(sub => {
+        const tag = document.createElement('div');
+        tag.className = 'suggestion-tag';
+        tag.innerText = sub;
+        tag.addEventListener('click', () => {
+          input.value = sub;
+          container.innerHTML = '';
+          
+          // Match color if subject exists
+          const existing = assignments.find(a => a.subject.toLowerCase() === sub.toLowerCase());
+          if (existing) {
+            selectedColorHex = existing.color;
+            initColorPicker();
+          }
+        });
+        container.appendChild(tag);
+      });
+    }
+
+    // Modal Control
+    const modal = document.getElementById('assignment-modal');
+    
+    function openAddModal() {
+      document.getElementById('edit-id').value = '';
+      document.getElementById('modal-title').innerHTML = '<i class="fa-solid fa-circle-plus" style="color: var(--accent)"></i> 새 과제 등록';
+      document.getElementById('modal-submit-btn').innerText = '등록';
+      
+      document.getElementById('assignment-form').reset();
+      setupDateTimeInputDefault();
+      
+      // Default color selection resetting
+      selectedColorHex = colorPresets[1].hex; 
+      initColorPicker();
+      
+      updateSubjectSuggestions();
+      document.getElementById('form-subject').addEventListener('input', updateSubjectSuggestions);
+      
+      modal.showModal();
+    }
+
+    function openEditModal(id) {
+      const item = assignments.find(a => a.id === id);
+      if (!item) return;
+      
+      document.getElementById('edit-id').value = item.id;
+      document.getElementById('modal-title').innerHTML = '<i class="fa-solid fa-pen-to-square" style="color: var(--accent)"></i> 과제 정보 수정';
+      document.getElementById('modal-submit-btn').innerText = '수정 완료';
+      
+      document.getElementById('form-subject').value = item.subject;
+      document.getElementById('form-title').value = item.title;
+      document.getElementById('form-due-date').value = item.dueDate;
+      document.getElementById('form-memo').value = item.memo || '';
+      
+      selectedColorHex = item.color;
+      initColorPicker();
+      
+      updateSubjectSuggestions();
+      document.getElementById('form-subject').addEventListener('input', updateSubjectSuggestions);
+      
+      modal.showModal();
+    }
+
+    function closeModal() {
+      modal.close();
+    }
+
+    // CRUD - Create / Update Handler
+    function handleFormSubmit(e) {
+      e.preventDefault();
+      
+      const id = document.getElementById('edit-id').value;
+      const subject = document.getElementById('form-subject').value.trim();
+      const title = document.getElementById('form-title').value.trim();
+      const dueDate = document.getElementById('form-due-date').value;
+      const memo = document.getElementById('form-memo').value.trim();
+      
+      if (!subject || !title || !dueDate) {
+        alert("필수 입력 항목을 채워주세요.");
+        return;
+      }
+
+      if (id) {
+        // Edit Mode
+        const index = assignments.findIndex(a => a.id === id);
+        if (index !== -1) {
+          assignments[index] = {
+            ...assignments[index],
+            subject,
+            title,
+            dueDate,
+            color: selectedColorHex,
+            memo
+          };
+          showToast("과제 정보가 수정되었습니다.");
+        }
+      } else {
+        // Add Mode
+        const newAssignment = {
+          id: Date.now().toString(),
+          subject,
+          title,
+          dueDate,
+          color: selectedColorHex,
+          memo,
+          completed: false
+        };
+        assignments.push(newAssignment);
+        showToast("과제가 성공적으로 등록되었습니다.");
+      }
+      
+      saveData();
+      closeModal();
+      render();
+    }
+
+    // CRUD - Deletion
+    function deleteAssignment(id) {
+      if (confirm("정말로 이 과제를 삭제하시겠습니까?")) {
+        assignments = assignments.filter(a => a.id !== id);
+        saveData();
+        showToast("과제가 삭제되었습니다.");
+        render();
+      }
+    }
+
+    // CRUD - Complete Toggle
+    function toggleCompletion(id) {
+      const index = assignments.findIndex(a => a.id === id);
+      if (index === -1) return;
+      
+      const prevVal = assignments[index].completed;
+      assignments[index].completed = !prevVal;
+      
+      if (assignments[index].completed) {
+        assignments[index].completedAt = new Date().toISOString();
+        showToast("과제를 완료 처리했습니다! 🎉");
+      } else {
+        delete assignments[index].completedAt;
+        showToast("과제를 다시 진행 중 상태로 되돌렸습니다.");
+      }
+      
+      saveData();
+      
+      // Delay render slightly to allow checking animation to play
+      setTimeout(() => {
+        render();
+      }, 400);
+    }
+
+    // Helper functions for math / dates
+    function calculateTimeRemaining(dueDateStr) {
+      const now = new Date();
+      const due = new Date(dueDateStr);
+      const diffMs = due.getTime() - now.getTime();
+      
+      const isExpired = diffMs < 0;
+      const absDiff = Math.abs(diffMs);
+      
+      const totalMinutes = Math.floor(absDiff / (1000 * 60));
+      const totalHours = Math.floor(totalMinutes / 60);
+      const days = Math.floor(totalHours / 24);
+      const hours = totalHours % 24;
+      const minutes = totalMinutes % 60;
+      
+      // D-day standard classification
+      let ddayText = "";
+      if (isExpired) {
+        ddayText = "마감됨";
+      } else {
+        // If due date is calendar today, show D-Day.
+        // Simple comparison of calendar dates:
+        const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const dueDateObj = new Date(due.getFullYear(), due.getMonth(), due.getDate());
+        const timeDiff = dueDateObj.getTime() - todayDate.getTime();
+        const dayDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
+        
+        if (dayDiff === 0) {
+          ddayText = "D-Day";
+        } else if (dayDiff > 0) {
+          ddayText = `D-${dayDiff}`;
+        } else {
+          ddayText = "마감됨";
+        }
+      }
+
+      // Exact human-readable remaining time
+      let remainingText = "";
+      if (isExpired) {
+        remainingText = "마감일이 경과되었습니다";
+      } else {
+        if (days > 0) {
+          remainingText = `${days}일 ${hours}시간 ${minutes}분 남음`;
+        } else if (hours > 0) {
+          remainingText = `${hours}시간 ${minutes}분 남음`;
+        } else {
+          remainingText = `${minutes}분 남음`;
+        }
+      }
+      
+      // Urgent flag if active and within 3 days (72 hours)
+      const isUrgent = !isExpired && (diffMs <= 3 * 24 * 60 * 60 * 1000);
+      
+      return {
+        ddayText,
+        remainingText,
+        isExpired,
+        isUrgent,
+        diffMs
+      };
+    }
+
+    // Quick countdown updater (so we don't redraw the whole DOM & break user focus/expansion)
+    function renderCountdownValuesOnly() {
+      document.querySelectorAll('.card[data-id]').forEach(card => {
+        const id = card.dataset.id;
+        const item = assignments.find(a => a.id === id);
+        if (!item || item.completed) return;
+        
+        const countdownInfo = calculateTimeRemaining(item.dueDate);
+        
+        // Update D-day badge
+        const ddayBadge = card.querySelector('.dday-badge');
+        if (ddayBadge) {
+          ddayBadge.innerText = countdownInfo.ddayText;
+          ddayBadge.className = 'dday-badge';
+          if (countdownInfo.isExpired) {
+            ddayBadge.classList.add('overdue');
+          } else if (countdownInfo.isUrgent) {
+            ddayBadge.classList.add('urgent');
+          }
+        }
+        
+        // Update remaining text
+        const remainingTimeText = card.querySelector('.remaining-time');
+        if (remainingTimeText) {
+          remainingTimeText.innerText = countdownInfo.remainingText;
+          remainingTimeText.className = 'remaining-time';
+          if (countdownInfo.isUrgent) {
+            remainingTimeText.classList.add('urgent');
+          }
+        }
+        
+        // Update card classes for glow
+        card.classList.toggle('imminent-alert', countdownInfo.isUrgent);
+      });
+      
+      updateStatistics();
+    }
+
+    // Stats counter helper
+    function updateStatistics() {
+      const activeList = assignments.filter(a => !a.completed);
+      const completedList = assignments.filter(a => a.completed);
+      
+      let imminentCount = 0;
+      activeList.forEach(a => {
+        const timeInfo = calculateTimeRemaining(a.dueDate);
+        if (timeInfo.isUrgent) {
+          imminentCount++;
+        }
+      });
+      
+      document.getElementById('stat-total').innerText = activeList.length;
+      document.getElementById('stat-imminent').innerText = imminentCount;
+      document.getElementById('stat-completed').innerText = completedList.length;
+    }
+
+    // Main Render Function
+    function render() {
+      const container = document.getElementById('assignments-list');
+      const searchQuery = document.getElementById('search-input').value.toLowerCase().trim();
+      const sortCriteria = document.getElementById('sort-select').value;
+      
+      updateStatistics();
+      
+      // Filter list
+      let list = assignments.filter(item => {
+        // Tab filter
+        if (currentTab === 'active' && item.completed) return false;
+        if (currentTab === 'completed' && !item.completed) return false;
+        
+        // Search filter
+        if (searchQuery) {
+          const matchTitle = item.title.toLowerCase().includes(searchQuery);
+          const matchSubject = item.subject.toLowerCase().includes(searchQuery);
+          return matchTitle || matchSubject;
+        }
+        return true;
+      });
+
+      // Sort list
+      if (currentTab === 'active') {
+        if (sortCriteria === 'imminent') {
+          list.sort((a, b) => {
+            // Expired items put at bottom or top? Imminent first, expired items at the top or bottom depending on preference.
+            // Standard approach: upcoming deadlines ascending (soonest first), then overdue items at the very top.
+            const tA = new Date(a.dueDate).getTime();
+            const tB = new Date(b.dueDate).getTime();
+            return tA - tB;
+          });
+        } else if (sortCriteria === 'subject') {
+          list.sort((a, b) => a.subject.localeCompare(b.subject, 'ko'));
+        }
+      } else {
+        // Completed items sorted by completion time descending (latest first)
+        list.sort((a, b) => {
+          const tA = a.completedAt ? new Date(a.completedAt).getTime() : 0;
+          const tB = b.completedAt ? new Date(b.completedAt).getTime() : 0;
+          return tB - tA;
+        });
+      }
+
+      container.innerHTML = '';
+
+      if (list.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        
+        if (currentTab === 'active') {
+          empty.innerHTML = `
+            <i class="fa-solid fa-list-check"></i>
+            <p>${searchQuery ? '검색 조건에 맞는 과제가 없습니다.' : '진행 중인 과제가 없습니다.<br>오늘의 여유를 즐겨보세요!'}</p>
+          `;
+        } else {
+          empty.innerHTML = `
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            <p>${searchQuery ? '검색 조건에 맞는 완료 과제가 없습니다.' : '아직 완료된 과제가 없습니다.<br>과제를 끝내고 첫 발자국을 남겨보세요!'}</p>
+          `;
+        }
+        container.appendChild(empty);
+        return;
+      }
+
+      list.forEach(item => {
+        const timeInfo = calculateTimeRemaining(item.dueDate);
+        const card = document.createElement('div');
+        card.className = `card`;
+        card.dataset.id = item.id;
+        card.style.setProperty('--subject-color', item.color);
+        // Slightly transparent subject badge background
+        card.style.setProperty('--subject-bg', `${item.color}20`); 
+        
+        if (currentTab === 'active' && timeInfo.isUrgent) {
+          card.classList.add('imminent-alert');
+        }
+
+        // Title styling
+        const titleClass = item.completed ? 'assignment-title completed-title' : 'assignment-title';
+        
+        // Date format string
+        const dueObj = new Date(item.dueDate);
+        const formattedDate = `${dueObj.getFullYear()}년 ${dueObj.getMonth() + 1}월 ${dueObj.getDate()}일 (${getDayOfWeek(dueObj)}) ${padZero(dueObj.getHours())}:${padZero(dueObj.getMinutes())}`;
+        
+        let countdownBadgeHtml = '';
+        if (item.completed) {
+          countdownBadgeHtml = `<span class="dday-badge completed-badge"><i class="fa-solid fa-check"></i> 완료됨</span>`;
+        } else {
+          let badgeClass = 'dday-badge';
+          if (timeInfo.isExpired) {
+            badgeClass += ' overdue';
+          } else if (timeInfo.isUrgent) {
+            badgeClass += ' urgent';
+          }
+          countdownBadgeHtml = `<span class="${badgeClass}">${timeInfo.ddayText}</span>`;
+        }
+
+        let remainingHtml = '';
+        if (!item.completed) {
+          let remClass = 'remaining-time';
+          if (timeInfo.isUrgent) {
+            remClass += ' urgent';
+          }
+          remainingHtml = `<span class="${remClass}">${timeInfo.remainingText}</span>`;
+        } else if (item.completedAt) {
+          const compDate = new Date(item.completedAt);
+          remainingHtml = `<span class="remaining-time" style="font-size:0.75rem;">완료 시점: ${compDate.getMonth() + 1}/${compDate.getDate()} ${padZero(compDate.getHours())}:${padZero(compDate.getMinutes())}</span>`;
+        }
+
+        let memoHtml = '';
+        if (item.memo) {
+          memoHtml = `
+            <div class="memo-section" onclick="toggleMemo(event, this)">
+              <div class="memo-header">
+                <span><i class="fa-regular fa-file-lines"></i> 과제 메모</span>
+                <i class="fa-solid fa-chevron-down"></i>
+              </div>
+              <div class="memo-content">${escapeHTML(item.memo)}</div>
+            </div>
+          `;
+        }
+
+        card.innerHTML = `
+          <div class="card-main">
+            <div class="checkbox-container">
+              <div class="custom-checkbox ${item.completed ? 'checked' : ''}" onclick="toggleCompletion('${item.id}')">
+                <i class="fa-solid fa-check"></i>
+              </div>
+            </div>
+            
+            <div class="card-content">
+              <div class="card-header-row">
+                <span class="subject-badge">${escapeHTML(item.subject)}</span>
+                <div class="card-actions">
+                  <button class="card-action-btn" onclick="openEditModal('${item.id}')" title="수정"><i class="fa-solid fa-pencil"></i></button>
+                  <button class="card-action-btn btn-delete" onclick="deleteAssignment('${item.id}')" title="삭제"><i class="fa-solid fa-trash-can"></i></button>
+                </div>
+              </div>
+              
+              <div class="${titleClass}">${escapeHTML(item.title)}</div>
+              
+              <div class="countdown-section">
+                ${countdownBadgeHtml}
+                ${remainingHtml}
+                <div class="due-date-sub">
+                  <i class="fa-regular fa-calendar-check"></i> ${formattedDate} 까지
+                </div>
+              </div>
+            </div>
+          </div>
+          ${memoHtml}
+        `;
+        
+        container.appendChild(card);
+      });
+    }
+
+    // Collapse/Expand memo details
+    function toggleMemo(e, memoElement) {
+      e.stopPropagation();
+      memoElement.classList.toggle('expanded');
+    }
+
+    // Helpers
+    function getDayOfWeek(date) {
+      const days = ['일', '월', '화', '수', '목', '금', '토'];
+      return days[date.getDay()];
+    }
+
+    function padZero(num) {
+      return String(num).padStart(2, '0');
+    }
+
+    function escapeHTML(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
